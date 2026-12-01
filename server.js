@@ -496,7 +496,12 @@ async function tanganiGraphQL(req, res) {
 async function router(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const segmen = url.pathname.split('/').filter(Boolean);
-
+// Eksperimen 3: Sajikan file openapi.yaml tanpa memerlukan API key
+  if (req.method === 'GET' && url.pathname === '/openapi.yaml') {
+    const isiYaml = await fs.readFile('openapi.yaml', 'utf-8');
+    res.writeHead(200, { 'Content-Type': 'text/yaml; charset=utf-8' });
+    return res.end(isiYaml);
+  }
   const aplikasi = await periksaApiKey(req);
   console.log(`aplikasi: ${aplikasi.client}`);
 
