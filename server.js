@@ -401,9 +401,17 @@ const schema = buildSchema(`
     regionId: Int!
   }
 
+  type Weather {
+    city: String!
+    temperatureC: Float!
+    windSpeed: Float @deprecated(reason: "Gunakan field windSpeedKmh sebagai gantinya")
+    windSpeedKmh: Float!
+  }
+
   type Query {
     destinations: [Destination]
     destination(id: ID!): Destination
+    weather(city: String): Weather
   }
 
   type Mutation {
@@ -421,6 +429,15 @@ const resolver = {
     const item = data.find((d) => d.id === Number(args.id));
     if (!item) throw new Error(`Destinasi dengan id ${args.id} tidak ditemukan`);
     return item;
+  },
+  weather: ({ city }) => {
+    const kecepatanAngin = 18.5;
+    return {
+      city: city || 'Palu',
+      temperatureC: 31.0,
+      windSpeed: kecepatanAngin,
+      windSpeedKmh: kecepatanAngin
+    };
   },
   createDestination: async (args, context) => {
     wajibRole(context.pengguna, ['admin', 'editor']);
