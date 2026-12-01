@@ -490,16 +490,30 @@ async function router(req, res) {
     return tanganiGraphQL(req, res);
   }
 
-  // Alamat REST wajib diawali versi: /v1/... atau /v2/...
-  const versi = segmen[0];
-  if (versi !== 'v1' && versi !== 'v2') {
-    return kirimError(res, 404, 'Alamat harus diawali /v1 atau /v2');
+  // Penentuan versi via URI (/v1 atau /v2) atau Header (x-api-version: 1 atau 2)
+  let versi;
+  let alamat;
+
+  if (segmen[0] === 'v1' || segmen[0] === 'v2') {
+    versi = segmen[0];
+    alamat = segmen.slice(1);
+  } else {
+    const headerVersi = req.headers['x-api-version'];
+    if (headerVersi === '1' || headerVersi === '2') {
+      versi = `v${headerVersi}`;
+      alamat = segmen;
+    } else {
+      return kirimError(
+        res,
+        400,
+        'Versi API wajib disebutkan melalui awalan URI (/v1 atau /v2) atau header x-api-version (bernilai 1 atau 2)'
+      );
+    }
   }
 
-  const alamat = segmen.slice(1);
   if (versi === 'v1') {
-  res.setHeader('Sunset', new Date(V1_BERAKHIR).toUTCString());
-}
+    res.setHeader('Sunset', new Date(V1_BERAKHIR).toUTCString());
+  }
 
   if (versi === 'v2' && alamat[0] === 'regions' && alamat.length <= 2) {
     return tanganiRegions(req, res, alamat);
