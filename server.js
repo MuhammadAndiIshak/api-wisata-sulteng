@@ -236,43 +236,47 @@ async function bentukMasuk(versi, input) {
 }
 
 // ---------- handler REST ----------
-async function daftarDestinasi(req, res, url) {
+async function daftarDestinasi(req, res, url, versi) {
   let data = await bacaData();
   const kategori = url.searchParams.get('category');
   if (kategori) {
     data = data.filter((item) => item.category === kategori);
   }
-  kirimJSON(res, 200, data);
+  const hasil = [];
+  for (const item of data) {
+    hasil.push(await bentukKeluar(versi, item));
+  }
+  kirimJSON(res, 200, hasil);
 }
 
-async function detailDestinasi(req, res, id) {
+async function detailDestinasi(req, res, id, versi) {
   const data = await bacaData();
   const item = data.find((d) => d.id === id);
   if (!item) {
     return kirimError(res, 404, `Destinasi dengan id ${id} tidak ditemukan`);
   }
-  kirimJSON(res, 200, item);
+  kirimJSON(res, 200, await bentukKeluar(versi, item));
 }
 
-async function tambahDestinasi(req, res) {
-  const input = await bacaBody(req);
+async function tambahDestinasi(req, res, versi) {
+  const input = await bentukMasuk(versi, await bacaBody(req));
   const item = await buatDestinasi(input);
-  res.setHeader('Location', `/destinations/${item.id}`);
-  kirimJSON(res, 201, item);
+  res.setHeader('Location', `/${versi}/destinations/${item.id}`);
+  kirimJSON(res, 201, await bentukKeluar(versi, item));
 }
 
-async function ubahDestinasi(req, res, id) {
-  const input = await bacaBody(req);
+async function ubahDestinasi(req, res, id, versi) {
+  const body = await bacaBody(req);
   const data = await bacaData();
   const index = data.findIndex((d) => d.id === id);
   if (index === -1) {
     return kirimError(res, 404, `Destinasi dengan id ${id} tidak ditemukan`);
   }
 
-  const bersih = await periksaDestinasi(input);
+  const bersih = await periksaDestinasi(await bentukMasuk(versi, body));
   data[index] = { id: id, ...bersih };
   await simpanData(data);
-  kirimJSON(res, 200, data[index]);
+  kirimJSON(res, 200, await bentukKeluar(versi, data[index]));
 }
 
 async function hapusDestinasi(req, res, id) {
